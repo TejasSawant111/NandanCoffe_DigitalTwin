@@ -39,7 +39,7 @@ table{width:100%;border-collapse:collapse;font-size:11px}td,th{padding:3px 2px;b
  <h5>EXPERIENCE EXTRAS</h5><button data-a="tour">▶ GUIDED TOUR</button><button data-a="snd">🔊 CAFÉ SOUND</button><button data-a="day">🕒 AUTO RUSH-HOUR DAY</button><button data-a="snap">📸 SNAPSHOT</button><button data-a="vc" class="on">🗣 VOICES ON</button><button data-a="cap" class="on">💬 SUBTITLES ON</button>
  <div class="sm">Voice language:</div><button data-a="lg" data-v="en" class="on">ENGLISH</button><button data-a="lg" data-v="hi">हिन्दी</button><div id="vinfo" class="sm"></div><div id="v3" class="sm"></div><div class="sm">People talk like real customers: short, casual lines with um / uh / “वो… मतलब”, Hinglish drink names, and repeating the order back. Click once anywhere on the page to allow browser audio; people sound louder as you get closer.</div><div class="sm">Tour = 17 quick stops (speed 1× / 1.5× / 3×, pause, prev / next, ← → keys) covering the whole café and every recent fix: ladders, seated hands, cups, people avoiding furniture. Sound = murmur, espresso steam, cup clinks, soft piano. Auto day = the clock runs 08:00–22:00 and the crowd follows breakfast / lunch / evening peaks.</div>
  <h5>CAFÉ LIGHTING MANAGEMENT</h5><button data-a="lt" data-v="gen" data-n="💡 GENERAL / CEILING LIGHTS" class="on">💡 GENERAL / CEILING LIGHTS ON</button><button data-a="lt" data-v="ctr" data-n="☕ COFFEE COUNTER LIGHTS" class="on">☕ COFFEE COUNTER LIGHTS ON</button><button data-a="lt" data-v="sea" data-n="📚 SEATING &amp; BOOKSHELF LIGHTS" class="on">📚 SEATING &amp; BOOKSHELF LIGHTS ON</button>
- <h5>OVERLAYS</h5><button data-a="ov" data-v="heat">HEAT MAP</button><button data-a="ov" data-v="zones" class="on">FLOW ZONES</button><button data-a="qr">📱 BOOK FINDER (QR)</button><button data-a="fx" class="on">✨ CINEMATIC FX ON</button>
+ <h5>OVERLAYS</h5><button data-a="ov" data-v="heat">HEAT MAP</button><button data-a="ov" data-v="zones" class="on">FLOW ZONES</button><button data-a="qr">📱 BOOK FINDER (QR)</button><button data-a="fx">✨ CINEMATIC FX OFF</button>
  <h5>LIVE TWIN <span style="color:#b0554f;font-weight:400">SIMULATED</span></h5><div id="kpi"></div>
  <canvas id="ch" width="310" height="64" style="width:100%;margin-top:6px;background:#2b2118;border-radius:6px"></canvas><div class="sm">Order queue (amber) · pickup crowd (green) · last 60 s</div>
  <div style="height:8px;border-radius:4px;background:#d9d2c4;margin-top:4px"><div id="cfill" style="height:8px;border-radius:4px;width:0"></div></div><div class="sm">Congestion index</div>
@@ -57,6 +57,7 @@ import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {VRButton} from 'three/addons/webxr/VRButton.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -67,11 +68,11 @@ let seed=1;const rng=()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^se
 const cfg={gg:false,sep:false,wide:false,staff:false},rush={v:.7};
 
 /* ===== RENDERER / SCENE / CAMERA ===== */
-const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;document.body.prepend(renderer.domElement);if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)document.body.appendChild(VRButton.createButton(renderer))}).catch(()=>{});   /* realistic tone mapping + soft shadows + WebXR (VR) switched on */
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.2;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.xr.enabled=true;document.body.prepend(renderer.domElement);if(navigator.xr&&navigator.xr.isSessionSupported)navigator.xr.isSessionSupported('immersive-vr').then(ok=>{if(ok)document.body.appendChild(VRButton.createButton(renderer))}).catch(()=>{});   /* realistic tone mapping + soft shadows + WebXR (VR) switched on */
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x15110e);
-const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.05,200),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,120),controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
 const rig=new THREE.Group();rig.add(camera);scene.add(rig);   /* the RIG carries the camera, so in VR we move the rig while the headset moves the camera inside it */
-const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.45;scene.fog=new THREE.FogExp2(0x15110e,.008);   /* image-based lighting: real-looking reflections on wood, metal, glass */
+const pmrem=new THREE.PMREMGenerator(renderer);scene.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.6;scene.fog=new THREE.FogExp2(0x15110e,.008);   /* image-based lighting: real-looking reflections on wood, metal, glass */
 /* LIGHTING MANAGER: 3 independent groups (gen / ctr / sea). Each = real lights (intensity) + its fixture-glow materials, faded smoothly (~0.7 s). Lights are never removed, so no shader recompiles/flicker. */
 const LGT={gen:{on:true,k:1,it:[]},ctr:{on:true,k:1,it:[]},sea:{on:true,k:1,it:[]}};
 function lreg(g,o,b,f=0){LGT[g].it.push({o,b:b??o.color.clone(),f})}
@@ -79,11 +80,11 @@ function lgtTick(dt){for(const g in LGT){const G=LGT[g],t=G.on?1:0;if(G.k===t)co
 function lgtToggle(g,b){LGT[g].on=!LGT[g].on;b.classList.toggle('on',LGT[g].on);b.textContent=b.dataset.n+(LGT[g].on?' ON':' OFF')}
 {const h=new THREE.HemisphereLight(0xfff1dc,0x3a2a20,.8);scene.add(h);lreg('gen',h,.8,.2)}   /* general: hemisphere keeps a 20% floor so the café never goes black */
 [[-6,3.8,-2],[-1,3.8,2],[4,3.8,-1],[8,3.8,1],[-8,3.2,0]].forEach(p=>{const l=new THREE.PointLight(0xffe0bd,24,13,2);l.position.set(...p);scene.add(l);lreg(p[0]<-4&&p[0]>-7?'sea':p[0]>3?'ctr':'gen',l,24)});
-[[6.2,3.9,-1,5,0,0],[-3,3.9,0,-3,0,0]].forEach(s=>{const l=new THREE.SpotLight(0xffe2b8,140,14,.95,.55,1.4);l.position.set(s[0],s[1],s[2]);l.target.position.set(s[3],s[4],s[5]);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0004;scene.add(l,l.target);lreg(s[0]>0?'ctr':'sea',l,140)});   /* two shadow-casting spotlights over the counter and the seating */
+[[6.2,3.9,-1,5,0,0],[-3,3.9,0,-3,0,0]].forEach(s=>{const l=new THREE.SpotLight(0xffe2b8,140,14,.95,.55,1.4);l.position.set(s[0],s[1],s[2]);l.target.position.set(s[3],s[4],s[5]);l.castShadow=true;l.shadow.mapSize.set(1024,1024);l.shadow.bias=-.0004;l.shadow.normalBias=.03;scene.add(l,l.target);lreg(s[0]>0?'ctr':'sea',l,140)});   /* two shadow-casting spotlights over the counter and the seating */
 
 /* ===== TEXTURES (procedural, no image files) ===== */
 function ctex(w,h,draw,rep){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
-const woodT=ctex(256,256,(x,w,h)=>{for(let i=0;i<8;i++){x.fillStyle=`hsl(28,${42+(i*7)%14}%,${40+(i*11)%11}%)`;x.fillRect(i*32,0,31,h);for(let k=0;k<10;k++){x.strokeStyle='rgba(70,35,12,.16)';x.beginPath();const gx=i*32+3+Math.random()*26;x.moveTo(gx,0);x.bezierCurveTo(gx+4,80,gx-4,170,gx+2,h);x.stroke()}}},[10,5.5]);
+const woodT=ctex(512,512,(x,w,h)=>{const B=12,bw=w/B;for(let i=0;i<B;i++){let y=-Math.random()*200;while(y<h){const L=180+Math.random()*260,hue=24+Math.random()*6,li=27+Math.random()*12;x.fillStyle=`hsl(${hue},${34+Math.random()*10}%,${li}%)`;x.fillRect(i*bw,y,bw-1.5,L-1.5);for(let k=0;k<26;k++){x.strokeStyle=`rgba(${Math.random()<.5?'40,20,8':'210,160,105'},${.05+Math.random()*.1})`;x.lineWidth=.6+Math.random()*.9;const gx=i*bw+2+Math.random()*(bw-5);x.beginPath();x.moveTo(gx,y);x.bezierCurveTo(gx+3,y+L*.3,gx-3,y+L*.7,gx+1,y+L);x.stroke()}y+=L}x.fillStyle='rgba(15,8,3,.55)';x.fillRect(i*bw+bw-1.5,0,1.5,h)}},[5,2.75]);   /* realistic wide-plank floor */
 const rugT=ctex(256,256,(x,w,h)=>{x.fillStyle='#7d2a26';x.fillRect(0,0,w,h);x.strokeStyle='#d9b88f';x.lineWidth=7;x.strokeRect(9,9,w-18,h-18);for(let i=0;i<5;i++)for(let j=0;j<5;j++){x.fillStyle=(i+j)%2?'#c78b5a':'#3b1f22';x.beginPath();x.moveTo(30+i*40,24+j*40);x.lineTo(50+i*40,44+j*40);x.lineTo(30+i*40,64+j*40);x.lineTo(10+i*40,44+j*40);x.fill()}});
 const menuT=rows=>ctex(256,256,(x,w,h)=>{x.fillStyle='#2b2b2b';x.fillRect(0,0,w,h);rows.forEach((r,i)=>{x.fillStyle='#d9bd82';x.fillRect(6,8+i*34,w-12,30);x.fillStyle='#222';x.font='bold 15px sans-serif';x.textAlign='left';x.fillText(r[0],14,29+i*34);x.textAlign='right';x.fillText(r[1],w-14,29+i*34)})});
 const signT=(txt,bg,fg)=>ctex(512,128,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.font='bold 40px Georgia';x.textAlign='center';x.fillText(txt,w/2,78)});
@@ -94,19 +95,36 @@ function bx(w,h,d,m,x,y,z,par=scene,ry=0){const o=new THREE.Mesh(new THREE.BoxGe
 function pl(w,h,m,x,y,z,rx,ry=0){const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),m);o.position.set(x,y,z);o.rotation.set(rx,ry,0);scene.add(o);return o}
 
 /* ===== ROOM: floor, rugs, ceiling, pipes, lights (hall is x -10..10, z -5.5..5.5; entrance on the west, counter island on the east) ===== */
-pl(20,11,new THREE.MeshPhysicalMaterial({map:woodT,roughness:.42,clearcoat:.35,clearcoatRoughness:.3}),0,0,0,-PI/2);pl(6,11,LM(0xcfcac2),7,.01,0,-PI/2);
+pl(20,11,new THREE.MeshPhysicalMaterial({map:woodT,bumpMap:woodT,bumpScale:.6,roughness:.38,clearcoat:.4,clearcoatRoughness:.25}),0,0,0,-PI/2);pl(6,11,LM(0xcfcac2),7,.01,0,-PI/2);
 pl(7.4,5.2,new THREE.MeshLambertMaterial({map:rugT}),-3.2,.02,.3,-PI/2);pl(1.3,5.6,new THREE.MeshLambertMaterial({map:rugT}),4,.02,0,-PI/2);   // seating rug + runner by the counter
 const ceil=pl(20,11,new THREE.MeshStandardMaterial({color:0x26231f,metalness:.12,roughness:.8}),0,4.2,0,PI/2);   // glossy black mirror-like ceiling (faces down only)
+/* ===== ORIGINAL-STYLE CEILING: black mirror ceiling that reflects the shelves, black beams, red pipes, white zig-zag hanging truss, hanging wooden genre signs ===== */
+   /* real mirror: you see the books and room upside-down in it */
+[-8,-4,0,4,8].forEach(x=>bx(.22,.3,11,blackT,x,4.04,0));   // black exposed beams
+{const pts=[[-8,3.45],[-6.4,3.85],[-4.8,3.45],[-3.2,3.85],[-1.6,3.45],[0,3.85],[1.6,3.45]];
+ for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],o=bx(Math.hypot(b[0]-a[0],b[1]-a[1])+.05,.1,.24,frameM,(a[0]+b[0])/2,(a[1]+b[1])/2,0);o.rotation.z=Math.atan2(b[1]-a[1],b[0]-a[0])}
+ pts.forEach(([x,y])=>{if(y>3.6)bx(.02,4.2-y,.02,blackT,x,(4.2+y)/2,0)})}   // white zig-zag truss + rods
+
 [-2.4,2.4].forEach(z=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,19,8),LM(0xa8322a));p.rotation.z=PI/2;p.position.set(0,3.95,z);scene.add(p)});bx(4,.5,.8,LM(0x1c1c20),-4,3.9,0);
 for(let i=0;i<14;i++)[-3,3].forEach(z=>{const s=new THREE.Mesh(new THREE.SphereGeometry(.07,6,5),ledTrk);s.position.set(-9+i*1.45,4.05,z);scene.add(s)});   // track spotlights
+{const pm=ledM.clone();lreg('gen',pm);[[-7.5,-1.6],[-7.5,1.6],[-2.5,-1.8],[2,1.8],[6.5,-1.8]].forEach(([x,z])=>{const L=.9+Math.random()*.4;bx(.012,L,.012,blackT,x,4.2-L/2,z);const g=new THREE.Mesh(new THREE.SphereGeometry(.24,24,16),pm);g.position.set(x,4.2-L-.22,z);g.scale.y=.85;scene.add(g);bx(.1,.06,.1,blackT,x,4.17,z)})}   /* white pendant globe lamps like the reference */
 /* ===== SHELVES: white frames, wooden planks, LED edges and ~9,000 instanced books (one draw call) ===== */
-const BN=12000,books=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.72}),BN),planks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),woodM,400),bookC=[0xc0504a,0x2f6f8f,0xe3c07a,0x3b7a57,0x7a5a8a,0x1f1f24,0xd9a5a5,0xf0eadc,0xb36a2f,0x4a6fa5];let bi=0,pi=0;
+const spineT=ctex(32,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#cfcfcf');g.addColorStop(.5,'#f2f2f2');g.addColorStop(1,'#bdbdbd');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#8f8f8f';x.fillRect(0,0,w,9);x.fillRect(0,h-12,w,12);x.fillStyle='#fff';x.fillRect(3,30,w-6,46);x.fillStyle='#555';for(let k=0;k<4;k++)x.fillRect(6,36+k*9,w-12-(k%2)*7,3);x.fillStyle='#777';x.fillRect(8,96,w-16,7)});
+const coverT=ctex(128,192,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#fafafa');g.addColorStop(1,'#c8c8c8');x.fillStyle=g;x.fillRect(0,0,w,h);x.fillStyle='#fff';x.fillRect(10,12,w-20,10);x.fillRect(18,28,w-36,8);x.fillStyle='#8a8a8a';x.fillRect(12,52,w-24,76);x.fillStyle='#d8d8d8';x.beginPath();x.arc(w/2,86,24,0,7);x.fill();x.fillStyle='#4a4a4a';x.fillRect(24,150,w-48,6);x.fillRect(34,164,w-68,5)});
+const tagM=new THREE.MeshStandardMaterial({color:0x1d1b1a,roughness:.5,metalness:.4});
+const plankT=ctex(256,32,(x,w,h)=>{x.fillStyle='#b98a52';x.fillRect(0,0,w,h);for(let k=0;k<40;k++){x.strokeStyle=`rgba(${Math.random()<.5?'80,45,15':'230,185,130'},${.08+Math.random()*.14})`;x.lineWidth=.6+Math.random();const y=Math.random()*h;x.beginPath();x.moveTo(0,y);x.bezierCurveTo(w*.3,y+2,w*.7,y-2,w,y+1);x.stroke()}});
+const plankM=new THREE.MeshStandardMaterial({map:plankT,roughness:.55,metalness:.02});
+const covers=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshStandardMaterial({map:coverT,roughness:.55,side:THREE.DoubleSide}),1600);let ci=0;   /* face-out covers like a real bookstore display */
+const BN=12000,books=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({map:spineT,color:0xffffff,roughness:.6}),BN),planks=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),plankM,400),bookC=[0xc0504a,0x2f6f8f,0xe3c07a,0x3b7a57,0x7a5a8a,0x1f1f24,0xd9a5a5,0xf0eadc,0xb36a2f,0x4a6fa5];let bi=0,pi=0;
 function shelfWall(ox,oz,tx,tz,nx,nz,len){const yaw=-Math.atan2(tz,tx),bays=Math.floor(len/1.2),o=new THREE.Object3D(),at=(u,v,y)=>[ox+tx*u+nx*v,y,oz+tz*u+nz*v];o.rotation.set(0,yaw,0);
   const P=(w,h,d,m,u,v,y)=>{const p=at(u,v,y);return bx(w,h,d,m,p[0],p[1],p[2],scene,yaw)};P(len,4.2,.06,frameM,len/2,.03,2.1);
+  for(let r=0;r<8;r++)P(len,.045,.014,tagM,len/2,.392,.35+r*.5-.035);   /* dark shelf-edge label strips */
   for(let k=0;k<=bays;k++){P(.05,4.2,.4,frameM,k*1.2,.2,2.1);P(.012,4.1,.01,ledShf,k*1.2,.41,2.1)}
-  for(let b=0;b<bays;b++)for(let r=0;r<8;r++){const y0=.35+r*.5;o.position.set(...at(b*1.2+.6,.19,y0));o.scale.set(1.2,.03,.38);o.updateMatrix();planks.setMatrixAt(pi++,o.matrix);
-    let u=b*1.2+.06;while(u<(b+1)*1.2-.08&&bi<BN){const w=.022+Math.random()*.025,h=.2+Math.random()*.2;if(Math.random()<.1){u+=.05;continue}o.rotation.z=Math.random()<.05?(Math.random()-.5)*.3:0;o.position.set(...at(u+w/2,.17+Math.random()*.012,y0+.015+h/2));o.scale.set(w,h,.17+Math.random()*.08);o.updateMatrix();books.setMatrixAt(bi,o.matrix);o.rotation.z=0;books.setColorAt(bi++,tc.setHex(bookC[ri(bookC.length)]).offsetHSL(0,(Math.random()-.5)*.1,(Math.random()-.5)*.12));u+=w+.003}}}
-shelfWall(-9.5,-5.5,1,0,0,1,19);shelfWall(-9.5,5.5,1,0,0,-1,19);shelfWall(10,-5,0,1,-1,0,10);books.count=bi;planks.count=pi;books.frustumCulled=planks.frustumCulled=false;scene.add(books,planks);
+  const nb=Math.ceil(len/1.2-1e-6);if(len-bays*1.2>.01){P(.05,4.2,.4,frameM,len,.2,2.1);P(.012,4.1,.01,ledShf,len,.41,2.1)}   /* closing post for the last, narrower bay */
+  for(let b=0;b<nb;b++)for(let r=0;r<8;r++){const bw=Math.min(1.2,len-b*1.2);const y0=.35+r*.5;o.position.set(...at(b*1.2+bw/2,.19,y0));o.scale.set(bw,.03,.38);o.updateMatrix();planks.setMatrixAt(pi++,o.matrix);
+    let u=b*1.2+.06;if(bw>1&&Math.random()<.3&&ci<1500){const k=3+ri(2);for(let c=0;c<k;c++){o.rotation.set(-.07,yaw+(nz<0?PI:0),0,'YXZ');o.position.set(...at(u+c*.15+.075,.31,y0+.015+.1));o.scale.set(.135,.2,1);o.updateMatrix();covers.setMatrixAt(ci,o.matrix);covers.setColorAt(ci++,tc.setHex(bookC[ri(bookC.length)]).offsetHSL(0,(Math.random()-.5)*.1,(Math.random()-.5)*.12))}o.rotation.set(0,yaw,0,'XYZ');u+=k*.15+.03}
+    while(u<b*1.2+bw-.08&&bi<BN){const w=.022+Math.random()*.025,h=.2+Math.random()*.2;if(Math.random()<.1){u+=.05;continue}o.rotation.z=Math.random()<.05?(Math.random()-.5)*.3:0;o.position.set(...at(u+w/2,.17+Math.random()*.012,y0+.015+h/2));o.scale.set(w,h,.17+Math.random()*.08);o.updateMatrix();books.setMatrixAt(bi,o.matrix);o.rotation.z=0;books.setColorAt(bi++,tc.setHex(bookC[ri(bookC.length)]).offsetHSL(0,(Math.random()-.5)*.1,(Math.random()-.5)*.12));u+=w+.003}}}
+shelfWall(-9.5,-5.5,1,0,0,1,19);shelfWall(-9.5,5.5,1,0,0,-1,19);shelfWall(10,-5,0,1,-1,0,10);books.count=bi;planks.count=pi;covers.count=ci;books.frustumCulled=planks.frustumCulled=covers.frustumCulled=false;scene.add(books,planks,covers);
 /* CLOSED ROOM SHELL: the shelf runs stop short of the corners (north/south end at x=±9.5, east covers z=±5 only, 0.5 m slot beside the entrance facade), so the scene's near-black background showed through as black voids. Solid wall planes now sit just behind every shelf run, and each corner is capped with a white pilaster that matches the shelf frames. */
 {const wallM=LM(0xe6e0d4);bx(20.2,4.2,.04,wallM,0,2.1,-5.53);bx(20.2,4.2,.04,wallM,0,2.1,5.53);bx(.04,4.2,11.1,wallM,10.03,2.1,0);   /* north, south, east (the west side is the facade) */
   [[-9.75,-5.3,.5,.4],[-9.75,5.3,.5,.4],[9.75,-5.25,.5,.5],[9.75,5.25,.5,.5]].forEach(([x,z,w,d])=>bx(w,4.2,d,frameM,x,2.1,z))}   /* corner pilasters */
@@ -195,17 +213,34 @@ const cupG=new THREE.LatheGeometry([[0,0],[.03,0],[.045,.07],[.041,.07],[.027,.0
 function cup(par,x,y,z,ry){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;par.add(g);const s=new THREE.Mesh(sauG,cupM);s.position.y=.006;g.add(s);const c=new THREE.Mesh(cupG,cupM);c.position.y=.012;g.add(c);
   const f=new THREE.Mesh(cofG,cofM);f.rotation.x=-PI/2;f.position.y=.07;g.add(f);const h=new THREE.Mesh(handG,cupM);h.rotation.z=-PI/2;h.position.set(.046,.05,0);g.add(h)}
 const seats=[],furn=[];
-function chair(x,z,tx,tz,rem){const g=new THREE.Group(),yaw=Math.atan2(tx-x,tz-z);g.position.set(x,0,z);g.rotation.y=yaw;bx(.55,.12,.55,creamM,0,.45,0,g);bx(.55,.55,.08,woodD,0,.78,-.27,g);[-1,1].forEach(s=>{bx(.06,.28,.55,woodD,s*.3,.6,0,g);[-1,1].forEach(b=>bx(.05,.4,.05,woodD,s*.24,.2,b*.24,g))});scene.add(g);seats.push({x,z,yaw,taken:false,rem});if(rem)furn.push(g)}
-const TB=[];function table(x,z,w,d,rem){TB.push({x,z,w,d,rem});const g=new THREE.Group();g.position.set(x,0,z);bx(w,.06,d,woodM,0,.75,0,g);[-1,1].forEach(a=>[-1,1].forEach(b=>bx(.06,.72,.06,woodD,a*(w/2-.1),.36,b*(d/2-.1),g)));scene.add(g);if(rem)furn.push(g)}
+const RB=(w,h,d,r,m,x,y,z,par)=>{const o=new THREE.Mesh(new RoundedBoxGeometry(w,h,d,4,r),m);o.position.set(x,y,z);par.add(o);return o},
+ fabM=new THREE.MeshStandardMaterial({map:ctex(128,128,(x,w,h)=>{x.fillStyle='#e4d9c4';x.fillRect(0,0,w,h);for(let i=0;i<1100;i++){x.fillStyle=`rgba(${Math.random()<.5?'120,100,70':'255,255,250'},${.05+Math.random()*.08})`;x.fillRect(Math.random()*w,Math.random()*h,2,1)}},[2,2]),roughness:.93}),
+ tableM=new THREE.MeshStandardMaterial({map:plankT,roughness:.42,metalness:.02}),brassM=new THREE.MeshStandardMaterial({color:0xb89a4a,metalness:.8,roughness:.35}),
+ leg=(r0,r1,h,m,x,y,z,par)=>{const o=new THREE.Mesh(new THREE.CylinderGeometry(r0,r1,h,12),m);o.position.set(x,y,z);par.add(o);return o};   /* rounded, upholstered furniture */
+function chair(x,z,tx,tz,rem){const g=new THREE.Group(),yaw=Math.atan2(tx-x,tz-z);g.position.set(x,0,z);g.rotation.y=yaw;
+  RB(.5,.05,.5,.015,woodD,0,.385,0,g);RB(.56,.13,.56,.05,fabM,0,.47,0,g);
+  const bk=RB(.56,.46,.1,.05,fabM,0,.8,-.27,g);bk.rotation.x=-.12;
+  [-1,1].forEach(s=>{RB(.06,.045,.46,.02,woodD,s*.3,.62,-.02,g);leg(.022,.018,.22,woodD,s*.3,.51,.2,g);leg(.022,.018,.22,woodD,s*.3,.51,-.24,g);
+    [-1,1].forEach(b=>{leg(.026,.016,.38,woodD,s*.22,.19,b*.22,g);leg(.017,.017,.02,brassM,s*.22,.01,b*.22,g)})});
+  scene.add(g);seats.push({x,z,yaw,taken:false,rem});if(rem)furn.push(g)}
+const vaseG=new THREE.LatheGeometry([[0,0],[.03,0],[.046,.05],[.034,.11],[.028,.14],[.038,.165],[.034,.168]].map(q=>new THREE.Vector2(...q)),16),vaseM=new THREE.MeshStandardMaterial({color:0xe9efe7,roughness:.25,side:THREE.DoubleSide}),stemG=new THREE.CylinderGeometry(.003,.003,1,5),blomG=new THREE.SphereGeometry(.03,10,8),heartG=new THREE.SphereGeometry(.011,8,6),leafG=new THREE.SphereGeometry(.02,8,6),stemM=LM(0x3f7a3a),heartM=LM(0xf2c230),blomM=[0xe85d75,0xf4f1ea,0xf2a03a,0xc77dff,0xff7f6a].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.65}));
+function flowers(par,x,z,sc=1){const g=new THREE.Group();g.position.set(x,.78,z);g.scale.setScalar(sc);par.add(g);g.add(new THREE.Mesh(vaseG,vaseM));
+  const bm=blomM[Math.floor(Math.random()*blomM.length)],bm2=blomM[Math.floor(Math.random()*blomM.length)];
+  for(let i=0;i<7;i++){const a=i/7*PI*2+Math.random()*.5,lean=.1+Math.random()*.4,len=.17+Math.random()*.12,pv=new THREE.Group();pv.position.y=.15;pv.rotation.z=lean*Math.cos(a);pv.rotation.x=lean*Math.sin(a);g.add(pv);
+    const st=new THREE.Mesh(stemG,stemM);st.scale.y=len;st.position.y=len/2;pv.add(st);
+    const bl=new THREE.Mesh(blomG,i%2?bm:bm2);bl.position.y=len;bl.scale.set(1,.55,1);pv.add(bl);const ht=new THREE.Mesh(heartG,heartM);ht.position.y=len+.012;pv.add(ht);
+    const lf=new THREE.Mesh(leafG,stemM);lf.position.set(.016,len*.5,0);lf.scale.set(1.6,.35,.8);lf.rotation.z=.5;pv.add(lf)}}   /* small vase with a bunch of flowers */
+const TB=[];function table(x,z,w,d,rem){TB.push({x,z,w,d,rem});const g=new THREE.Group();g.position.set(x,0,z);RB(w,.06,d,.02,tableM,0,.75,0,g);RB(w-.2,.07,d-.2,.01,woodD,0,.69,0,g);
+  [-1,1].forEach(a=>[-1,1].forEach(b=>{leg(.032,.02,.72,woodD,a*(w/2-.1),.36,b*(d/2-.1),g);leg(.021,.021,.02,brassM,a*(w/2-.1),.01,b*(d/2-.1),g)}));if(w>2)[-1,1].forEach(q=>flowers(g,q*w/4,0));else flowers(g,0,0);scene.add(g);if(rem)furn.push(g)}
 table(-3.2,-1.3,3.4,.9,false);table(-5.3,1.5,1.2,.9,false);table(-1.2,1.5,1.2,.9,true);
-[[-4.6,-2.25,-3.2,-1.3],[-3.2,-2.25,-3.2,-1.3],[-1.8,-2.25,-3.2,-1.3],[-4.6,-.35,-3.2,-1.3],[-1.8,-.35,-3.2,-1.3],[-5.3,2.5,-5.3,1.5],[-6.3,1.5,-5.3,1.5]].forEach(c=>chair(...c,false));
-chair(-1.2,2.5,-1.2,1.5,true);chair(-.2,1.5,-1.2,1.5,true);bx(1,.45,1,creamM,-3.2,.23,1.1);                                    // ottoman
+[[-4.6,-2.25,-3.2,-1.3],[-3.2,-2.25,-3.2,-1.3],[-1.8,-2.25,-3.2,-1.3],[-4.6,-.35,-3.2,-1.3],[-1.8,-.35,-3.2,-1.3],[-5.3,2.5,-5.3,1.5],[-6.5,1.5,-5.3,1.5]].forEach(c=>chair(...c,false));
+chair(-1.2,2.5,-1.2,1.5,true);chair(-.2,1.5,-1.2,1.5,true);table(-3.2,1.5,.9,.7,false);chair(-3.2,.55,-3.2,1.5,false);chair(-3.2,2.45,-3.2,1.5,false);   // 2-person table (replaces the ottoman)
 
 /* ===== NOW-SERVING DISPLAY over the SERVINGS section: customers get a token number when they order and are called here ===== */
 const nowC=document.createElement('canvas');nowC.width=320;nowC.height=160;const nowX=nowC.getContext('2d'),nowT=new THREE.CanvasTexture(nowC);nowT.colorSpace=THREE.SRGBColorSpace;let nowN=-1;
 function drawNow(){if(nowN===S.last)return;nowN=S.last;const x=nowX;x.fillStyle='#07080a';x.fillRect(0,0,320,160);x.strokeStyle='#4a3513';x.lineWidth=4;x.strokeRect(6,6,308,148);x.fillStyle='#ffb347';x.font='bold 24px sans-serif';x.textAlign='center';x.shadowBlur=0;x.fillText('NOW SERVING',160,42);x.shadowColor='#ff9a1f';x.shadowBlur=16;x.font='bold 84px monospace';x.fillText('#'+String(S.last).padStart(3,'0'),160,128);x.shadowBlur=0;nowT.needsUpdate=true}
 /* compact NOW SERVING token display: a small desk unit standing on the SERVINGS hand-off shelf (south end), tilted towards customers, with a glowing amber screen */
-{const g=new THREE.Group();g.position.set(5.32,1.025,3.0);scene.add(g);
+{const g=new THREE.Group();g.position.set(5.32,1.025,3.0);g.scale.setScalar(1.3);scene.add(g);
  const base=new THREE.Mesh(new THREE.CylinderGeometry(.085,.095,.022,24),blackT);base.position.y=.011;g.add(base);bx(.035,.09,.035,steelM,0,.065,0,g);   // weighted base + neck
  const hd=new THREE.Group();hd.position.set(0,.19,0);hd.rotation.z=-.2;g.add(hd);                                                        // display head, tilted back so the screen faces up towards customers
  bx(.045,.2,.35,blackT,0,0,0,hd);bx(.047,.012,.35,new THREE.MeshBasicMaterial({color:new THREE.Color(2.2,1.4,.5)}),0,.106,0,hd);       // housing + amber accent strip
@@ -232,9 +267,9 @@ zone(7.4,1,0xe3a53a,1.1,-3.15);const pickZ=zone(2.4,1.7,0x4f9a6a,3.2,-.2),ggZ=zo
    two-segment legs (thigh/shin/shoe) and arms (upper arm / forearm+hand) on pivots, so knees and elbows really bend ===== */
 function tint(g,c){g=g.index?g.toNonIndexed():g;g.deleteAttribute('uv');const col=new THREE.Color(c),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=col.r;a[i*3+1]=col.g;a[i*3+2]=col.b}g.setAttribute('color',new THREE.BufferAttribute(a,3));return g}
 const SK=[0xf1c9a5,0xe0a97c,0xc68642,0x8d5524,0xffdbb4],HR=[0x2b1d14,0x4a3426,0x1a1a1a,0x8a5a2b,0xb08a5a,0x777777],SHC=[0xf4ecdf,0xd9a5a5,0x8da38a,0xb9aed0,0x2f4f6f,0xe3c07a,0xb04a3a,0x30343a,0x6f9a74,0xe8e8e8],PNC=[0x3b3f4a,0x2e3a4f,0x5a4a3a,0x1c1c1c,0x4a5f7a];
-const skinM=SK.map(LM),shirtM=SHC.map(LM),pantM=PNC.map(LM),shoeM=LM(0x1d1d1f),vcM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),mouthM=new THREE.MeshBasicMaterial({color:0x8a3b3b}),browM=LM(0x2b1d14);
+const skinM=SK.map(LM),shirtM=SHC.map(LM),pantM=PNC.map(LM),shoeM=LM(0x1d1d1f),vcM=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.02}),mouthM=new THREE.MeshBasicMaterial({color:0x8a3b3b}),browM=LM(0x2b1d14);
 const gTh=new THREE.CylinderGeometry(.075,.055,.43,8).translate(0,-.215,0),gSh=new THREE.CylinderGeometry(.055,.04,.43,8).translate(0,-.215,0),gShoe=new THREE.BoxGeometry(.09,.07,.24).translate(0,-.4,.05),gUp=new THREE.CylinderGeometry(.05,.042,.29,8).translate(0,-.145,0),
- gFo=mergeGeometries([new THREE.CylinderGeometry(.042,.035,.27,8).translate(0,-.135,0),new THREE.SphereGeometry(.045,8,6).translate(0,-.3,0)]),gBrow=new THREE.BoxGeometry(.04,.008,.008),gMouth=new THREE.TorusGeometry(.028,.005,5,10,PI);
+ gFo=mergeGeometries([new THREE.CylinderGeometry(.042,.035,.27,8).translate(0,-.135,0),new THREE.SphereGeometry(.045,8,6).translate(0,-.3,0)]),gBrow=new THREE.BoxGeometry(.052,.012,.01),gMouth=new THREE.TorusGeometry(.028,.005,5,10,PI);
 const TT=(g,c,x,y,z,sx=1,sy=1,sz=1)=>{g.scale(sx,sy,sz);g.translate(x,y,z);return tint(g,c)},SP=(r,w,h)=>new THREE.SphereGeometry(r,w,h);
 const bodyGeo=(sh,sk,pn)=>mergeGeometries([TT(new THREE.BoxGeometry(.3,.16,.2),pn,0,.9,0),TT(new THREE.CylinderGeometry(.19,.15,.52,10),sh,0,1.2,0,1,1,.7),TT(SP(.075,8,6),sh,-.2,1.42,0),TT(SP(.075,8,6),sh,.2,1.42,0),TT(new THREE.CylinderGeometry(.045,.05,.09,8),sk,0,1.5,0)]);
 const headGeo=(sk,hr,long)=>{const p=[TT(SP(.115,12,10),sk,0,0,0,1,1.1,1),TT(new THREE.SphereGeometry(.12,12,8,0,PI*2,0,PI*.42),hr,0,.015,-.005),TT(SP(.025,6,5),sk,-.115,0,0),TT(SP(.025,6,5),sk,.115,0,0),TT(SP(.013,6,5),0x111111,-.045,.012,.106),TT(SP(.013,6,5),0x111111,.045,.012,.106),TT(SP(.014,6,5),sk,0,-.015,.115)];if(long)p.push(TT(new THREE.BoxGeometry(.22,.3,.07),hr,0,-.07,-.1));return mergeGeometries(p)};
@@ -262,19 +297,21 @@ const loftS=(R,seg)=>loft(R.slice().sort((p,q)=>p.y-q.y),seg),TS=(g,x,y,z,sx=1,s
 function prof(P,y){for(let i=0;i<P.length-1;i++)if(y<=P[i+1][0]){const t=(y-P[i][0])/(P[i+1][0]-P[i][0]);return[P[i][1]+(P[i+1][1]-P[i][1])*t,P[i][2]+(P[i+1][2]-P[i][2])*t]}const l=P[P.length-1];return[l[1],l[2]]}
 const torsoP=B=>[[.80,.135,.088],[.86,.172,.108],[.93,.172,.112],[1.0,.158,.104],[1.06,.15,.098],[1.13,.158,.102],[1.20,.176,.108],[1.28,.19,.114],[1.35,.2,.112],[1.40,.212,.104],[1.43,.19,.088],[1.46,.12,.072],[1.49,.06,.06]];
 const bodyGeo3=(sh,sk,pn,B)=>{const P=torsoP(B),th=B.th,ring=(y,k)=>{const[a,b]=prof(P,y);return{y,a:a*th*k,b:b*th*k}};
-  const pelv=[{y:.785,a:.002,b:.002}].concat([.80,.86,.93,.97].map(y=>ring(y,1))),
-   shirt=[.92,.97,1.03,1.09,1.15,1.21,1.27,1.33,1.39,1.43,1.46,1.49].map(y=>ring(y,1.016)).concat([{y:1.50,a:.04*th,b:.04*th},{y:1.505,a:.002,b:.002}]),
+  const pelv=[{y:.785,a:.002,b:.002}].concat([.80,.86,.93,.97].map(y=>ring(y,y>.95?.92:y>.9?.93:y>.84?.935:1))),
+   shirt=[.86,.92,.97,1.03,1.09,1.15,1.21,1.27,1.33,1.39,1.43,1.46,1.49].map(y=>ring(y,1.016)).concat([{y:1.50,a:.04*th,b:.04*th},{y:1.505,a:.002,b:.002}]),
    neck=[{y:1.40,a:.05,b:.054},{y:1.47,a:.046,b:.05,z:.004},{y:1.54,a:.043,b:.047,z:.012},{y:1.60,a:.04,b:.044,z:.016},{y:1.605,a:.002,b:.002,z:.016}];
   const parts=[tint(loftS(pelv),pn),tint(loftS(shirt),sh),tint(loftS(neck),sk)];return mergeGeometries(parts)};
-const thighG=B=>cg('t'+B.k,()=>loftS(sc([{y:.045,a:.086,b:.09},{y:0,a:.087,b:.092},{y:-.07,a:.082,b:.087},{y:-.15,a:.073,b:.077},{y:-.25,a:.06,b:.064},{y:-.34,a:.052,b:.056},{y:-.41,a:.048,b:.052},{y:-.445,a:.044,b:.046},{y:-.452,a:.002,b:.002}],B.th))),
+const thighG=B=>cg('t'+B.k,()=>loftS(sc([{y:.045,a:.066,b:.07},{y:0,a:.072,b:.077},{y:-.07,a:.082,b:.087},{y:-.15,a:.073,b:.077},{y:-.25,a:.06,b:.064},{y:-.34,a:.052,b:.056},{y:-.41,a:.048,b:.052},{y:-.445,a:.044,b:.046},{y:-.452,a:.002,b:.002}],B.th))),
  shinG=B=>cg('s'+B.k,()=>loftS(sc([{y:.02,a:.046,b:.048},{y:-.03,a:.05,b:.056,z:-.004},{y:-.1,a:.052,b:.06,z:-.012},{y:-.18,a:.046,b:.054,z:-.012},{y:-.28,a:.036,b:.04,z:-.006},{y:-.36,a:.03,b:.033},{y:-.405,a:.029,b:.031},{y:-.412,a:.002,b:.002}],B.th))),
  upG=B=>cg('u'+B.k,()=>{const k=B.th;return loftS(sc([{y:.052,a:.002,b:.002},{y:.046,a:.03,b:.032},{y:.03,a:.046,b:.049},{y:0,a:.053,b:.054},{y:-.05,a:.05,b:.052},{y:-.12,a:.046,b:.05,z:.003},{y:-.2,a:.04,b:.043},{y:-.27,a:.036,b:.037},{y:-.3,a:.034,b:.035},{y:-.306,a:.002,b:.002}],k))}),
  foG=(B,m)=>cg('f'+B.k+m,()=>{const k=B.th,p=[loftS(sc([{y:.03,a:.036,b:.038},{y:-.04,a:.037,b:.04},{y:-.12,a:.033,b:.036},{y:-.2,a:.027,b:.028},{y:-.25,a:.023,b:.019},{y:-.272,a:.022,b:.016},{y:-.276,a:.002,b:.002}],k)),TS(new THREE.SphereGeometry(.04,12,10),0,-.315,0,1,1.25,.42)];
   [[-.024,.05],[-.008,.062],[.008,.06],[.024,.048]].forEach(([x,l])=>{const c=new THREE.CapsuleGeometry(.0085,l-.017,3,6);c.translate(0,-l/2,0);c.rotateX(.2);c.translate(x,-.345,.004);c.deleteAttribute('uv');p.push(c)});
   const t=new THREE.CapsuleGeometry(.0095,.03,3,6);t.translate(0,-.02,0);t.rotateZ(-m*.65);t.rotateX(.25);t.translate(-m*.034,-.31,.014);t.deleteAttribute('uv');p.push(t);return mergeGeometries(p)});
-const headGeo3=(sk,hr,st,B)=>{const w=1,H=[{y:-.135,a:.002,b:.002,z:.04},{y:-.125,a:.03,b:.04,z:.05},{y:-.10,a:.052,b:.06,z:.045},{y:-.06,a:.078,b:.088,z:.025},{y:-.02,a:.094,b:.098,z:.012},{y:.03,a:.1,b:.104,z:.005},{y:.08,a:.098,b:.104,z:0},{y:.115,a:.078,b:.088,z:-.003},{y:.138,a:.04,b:.05,z:-.005},{y:.148,a:.003,b:.003,z:-.005}].map(r=>({...r,a:r.a*w}));
-  const p=[tint(loftS(H,20),sk),TT(SP(.016,8,6),sk,0,-.022,.109,.9,1.3,1),TT(SP(.011,8,6),sk,0,.0,.106,.8,1.6,.8),TT(SP(.025,8,6),sk,-.1*w,-.005,0,.6,1.1,1),TT(SP(.025,8,6),sk,.1*w,-.005,0,.6,1.1,1),
-   TT(SP(.0165,10,8),0xf4f4f2,-.045,.012,.1,1,1,.6),TT(SP(.0165,10,8),0xf4f4f2,.045,.012,.1,1,1,.6),TT(SP(.009,8,6),0x14100c,-.045,.012,.108),TT(SP(.009,8,6),0x14100c,.045,.012,.108)];
+const _fc=new THREE.Color(),_ch=new THREE.Color(0xd9806a),_lp=new THREE.Color(0xa8514a);
+const faceShade=(g,sk)=>{const c=g.attributes.color,q=g.attributes.position,b=new THREE.Color(sk);for(let i=0;i<q.count;i++){const x=Math.abs(q.getX(i)),y=q.getY(i),z=q.getZ(i);_fc.copy(b);if(z>.03){if(y<-.095)_fc.multiplyScalar(.86);if(x>.035&&x<.09&&y>-.055&&y<0)_fc.lerp(_ch,.22);if(y>-.005&&y<.032&&x>.025&&x<.068&&z>.07)_fc.multiplyScalar(.9);if(y>-.062&&y<-.036&&x<.032&&z>.085)_fc.lerp(_lp,.55)}c.setXYZ(i,_fc.r,_fc.g,_fc.b)}return g};   /* painted-on skin shading: cheeks, eye sockets, lips, under-jaw */
+const headGeo3=(sk,hr,st,B)=>{const ic=[0x3a2415,0x4b3621,0x2f5a7a,0x56733f][ri(4)],w=1,H=[{y:-.135,a:.002,b:.002,z:.04},{y:-.125,a:.03,b:.04,z:.05},{y:-.10,a:.052,b:.06,z:.045},{y:-.06,a:.078,b:.088,z:.025},{y:-.02,a:.094,b:.098,z:.012},{y:.03,a:.1,b:.104,z:.005},{y:.08,a:.098,b:.104,z:0},{y:.115,a:.078,b:.088,z:-.003},{y:.138,a:.04,b:.05,z:-.005},{y:.148,a:.003,b:.003,z:-.005}].map(r=>({...r,a:r.a*w}));
+  const p=[faceShade(tint(loftS(H,20),sk),sk),TT(SP(.016,8,6),sk,0,-.022,.109,.9,1.3,1),TT(SP(.011,8,6),sk,0,.0,.106,.8,1.6,.8),TT(SP(.025,8,6),sk,-.1*w,-.005,0,.6,1.1,1),TT(SP(.025,8,6),sk,.1*w,-.005,0,.6,1.1,1),
+   TT(SP(.0165,10,8),0xf4f4f2,-.045,.012,.1,1,1,.6),TT(SP(.0165,10,8),0xf4f4f2,.045,.012,.1,1,1,.6),...[-.045,.045].flatMap(ex=>[TT(SP(.0105,8,6),ic,ex,.012,.1075,1,1,.5),TT(SP(.0055,8,6),0x050403,ex,.012,.1115,1,1,.4)])];
   if(st!==5)p.push(TT(new THREE.SphereGeometry(.116,18,12,0,PI*2,0,PI*(st===0?.5:.56)),hr,0,.03,-.004,1,1.12,1.04));
   if(st>=1&&st<=3)p.push(TT(SP(.105,12,8),hr,0,.07,.07,1,.34,.5));
   if(st===1)p.push(TT(SP(.12,12,10),hr,0,-.03,-.055,1,1,.85));
@@ -312,14 +349,15 @@ function ikArm(p,k){const P=p.P,I=_ik,S=P.sh[1].position,Lu=.29,Lf=.37,ax=-.04;p
     I.f.copy(S).addScaledVector(I.d,d).sub(I.E).normalize();flex=Math.acos(Math.min(1,Math.max(-1,I.u.dot(I.f))));
     I.z.copy(I.f).addScaledVector(I.u,-I.f.dot(I.u));if(I.z.lengthSq()<1e-6)I.z.copy(I.pp).negate();I.z.normalize();I.y.copy(I.u).negate();I.x.crossVectors(I.y,I.z)}
   I.m.makeBasis(I.x,I.y,I.z);I.q.setFromRotationMatrix(I.m);P.sh[1].quaternion.slerp(I.q,k);P.el[1].rotation.x+=(-flex-P.el[1].rotation.x)*k}
-function anim(p,dt,moving,pose,spd){const P=p.P;if(p.seed===undefined)p.seed=Math.random()*6.28;p.t+=dt;p.amp+=((moving?1:0)-p.amp)*Math.min(1,dt*8);p.sit+=((pose==='sit'?1:0)-p.sit)*Math.min(1,dt*5);if(moving)p.ph+=dt*(3+spd*2.2);
+function anim(p,dt,moving,pose,spd){const P=p.P;if(p.seed===undefined)p.seed=Math.random()*6.28;p.t+=dt;p.amp+=((moving?1:0)-p.amp)*Math.min(1,dt*8);{const T=pose==='sit'?1:0,r=p.sr||0;p.sr=r+Math.sign(T-r)*Math.min(Math.abs(T-r),dt/1.2);p.sit=p.sr*p.sr*(3-2*p.sr)}   /* eased sit-down / stand-up */
+  if(moving)p.ph+=dt*(3+spd*2.2);
   const a=p.amp,s=p.sit,ph=p.ph,t=p.t,sip=Math.max(0,Math.sin(t*.5));
   p.tk=(p.tk||0)+(((p.talking&&s>.5&&!p.hold&&!p.act)?1:0)-(p.tk||0))*Math.min(1,dt*4);   /* 0..1: seated AND currently speaking → hands lift off the lap into a gentle gesture */
   for(let i=0;i<2;i++){const sg=i?1:-1,hw=Math.sin(ph)*sg*.38*a;P.hip[i].rotation.x=hw*(1-s)-1.5*s;P.knee[i].rotation.x=Math.max(0,-Math.cos(ph)*sg)*.8*a*(1-s)+1.5*s;
     let sh=-hw*.9,el=-.15*a-.1;if(pose==='work'){sh=-.8+Math.sin(t*3+i*2)*.15;el=-.6}else if(pose==='reach'&&i){sh=-2.2+Math.sin(t*1.5)*.1;el=-.4}
     if(i&&p.hold){sh=-.3;el=-1.55}else if(!i&&!moving&&pose!=='work'&&s<.5){el-=.45*Math.max(0,Math.sin(t*.8+p.seed*3))*(1-a)}/* SEATED: hands REST ON THE THIGHS (upper arm hangs, forearm lies forward-down onto the lap; shoulder y≈.98, thigh top y≈.55 → sh -.25 / el -.95 puts the wrists on the thighs). While speaking (tk→1) the hands lift into a small gesture. */
     P.sh[i].rotation.y=0;const k=p.tk||0,gs=i?1:.6,sw=Math.sin(t*3.1+i*1.7+p.seed),rsh=-.25*(1-k)+(-.25-.3*gs+.15*gs*sw)*k+.015*Math.sin(t*1.1+i),rel=-.95*(1-k)+(-.95-.35*gs+.2*gs*Math.sin(t*2.3+i+p.seed))*k;
-    P.sh[i].rotation.x=sh*(1-s)+rsh*s;P.el[i].rotation.x=el*(1-s)+rel*s;P.sh[i].rotation.z=(i&&p.hold?-.1:(i?1:-1)*(.07+.03*a))*(1-s)+(i?-.1:.1)*s}
+    P.sh[i].rotation.x=sh*(1-s)+rsh*s-.55*Math.sin(PI*s);P.el[i].rotation.x=el*(1-s)+rel*s;P.sh[i].rotation.z=(i&&p.hold?-.1:(i?1:-1)*(.07+.03*a))*(1-s)+(i?-.1:.1)*s}
   if(p.ov){p.ov.k+=(p.ov.t-p.ov.k)*Math.min(1,dt*6);if(p.ov.k>.001){const k=p.ov.k;P.sh[1].rotation.x+=(p.ov.sh-P.sh[1].rotation.x)*k;P.el[1].rotation.x+=(p.ov.el-P.el[1].rotation.x)*k;P.sh[1].rotation.z*=1-k;if(p.ov.el<-1.8)P.head.rotation.x=-.25*k}}   /* scripted reach / grip / sip poses override the right arm */
   if(s>.5&&p.act&&!p.hold&&!(p.ov&&p.ov.k>.05)){const A=p.act;if(A==='phone'){P.sh[1].rotation.x=-.55;P.el[1].rotation.x=-1.45;P.head.rotation.x=.35}else if(A==='laptop'){for(const i of[0,1]){P.sh[i].rotation.x=-1.0+Math.sin(t*9+i)*.03;P.el[i].rotation.x=-.5}P.head.rotation.x=.2}else if(A==='look')P.head.rotation.y=Math.sin(t*.6+p.seed)*.7;else if(A==='talk'){P.sh[1].rotation.x=-.55;P.el[1].rotation.x=-1.0-.3*Math.max(0,Math.sin(t*1.7+p.seed))}}
   p.mw=(p.mw||0)+(((p.mt&&s>.5)?1:0)-(p.mw||0))*Math.min(1,dt*5);   /* 0..1 while a cup is at the lips: head faces the cup (no idle sway) */
@@ -331,8 +369,8 @@ function anim(p,dt,moving,pose,spd){const P=p.P;if(p.seed===undefined)p.seed=Mat
    if(p.ikk>.002&&p.ikP&&s>.5){p.g.updateMatrixWorld(true);{const w=Math.min(1,p.ikk);ikArm(p,w*w*(3-2*w))}}}
   p.grip=(p.grip||0)+(((p.hold||p.ikg||(p.ov&&p.ov.grip)?1:0)-(p.grip||0))*Math.min(1,dt*7));p.bob.rotation.z=Math.sin(t*.45+p.seed)*.022*(1-a)*(1-s);
   for(let i=0;i<2;i++){const H=P.fg[i],g=i?p.grip:0,c=[.14+.5*g,.2+.62*g,.14+.55*g];H.F.forEach((f,n)=>f.forEach((j,q)=>j.rotation.z=-(c[q]*(n===3?.9:1)+Math.sin(t*.5+n+i)*.02*(1-g))));[.05+.4*g,.12+.45*g,.1+.3*g].forEach((v,q)=>H.T[q].rotation.z=-v)}
-  P.head.rotation.y=Math.sin(t*.7+p.seed)*.3*(1-a)*(pose==='reach'?.5:1)*(1-p.mw);P.head.rotation.x=(pose==='reach'?-.3:0)*(1-p.mw)-.14*p.mw;if(p.hold)P.cup.rotation.x=-(P.sh[1].rotation.x+P.el[1].rotation.x);   /* counter-rotate so the cup stays VERTICAL in the hand */
-  p.bob.position.y=-.86*(1-Math.cos(.38*a*Math.abs(Math.sin(ph))));P.cup.visible=false;P.book.visible=!!p.reads&&s>.5;p.g.position.y=-.42*s}
+  P.head.rotation.y=Math.sin(t*.7+p.seed)*.3*(1-a)*(pose==='reach'?.5:1)*(1-p.mw);P.head.rotation.x=(pose==='reach'?-.3:0)*(1-p.mw)-.14*p.mw+.3*Math.sin(PI*s);if(p.hold)P.cup.rotation.x=-(P.sh[1].rotation.x+P.el[1].rotation.x);   /* counter-rotate so the cup stays VERTICAL in the hand */
+  p.bob.position.y=-.86*(1-Math.cos(.38*a*Math.abs(Math.sin(ph))));P.cup.visible=false;P.book.visible=!!p.reads&&s>.5;p.bob.position.z=-.12*Math.sin(PI*s);p.bob.rotation.x=.14*Math.sin(PI*s);p.g.position.y=-.42*s+.07*Math.sin(PI*s)}
 
 
 /* ===== VOICES v2: natural café talk in English or Hindi (Hinglish-style), best-quality voice picker, gender-matched, fillers, hesitations, varied pace ===== */
@@ -515,13 +553,13 @@ function route(a,tx,tz){const i=nearestV(a.x,a.z),j=nearestV(tx,tz),w=[];let c=i
 const go=(a,x,z,then)=>{route(a,x,z);a.task='go';a.then=then};
 let _ab=null,_abK=-1;const agentBoxes=()=>{const k=S.t+(cfg.wide?1e6:0)+(cfg.gg?2e6:0);if(k!==_abK||!_ab){_abK=k;_ab=BOXES()}return _ab};   /* the same collision footprints the player uses (counters, tables, every chair, ladders), rebuilt once per sim tick */
 function moveAgent(a,tx,tz,dt,sp){const dx=tx-a.x,dz=tz-a.z,d=Math.hypot(dx,dz),ux=d>.001?dx/d:0,uz=d>.001?dz/d:0;let sx=0,sz=0,fac=1;
-  if(a.tx!==tx||a.tz!==tz){a.tx=tx;a.tz=tz;a.bd=1e9;a.st=0}if(d<a.bd-.05){a.bd=d;a.st=0}else a.st+=dt;if(a.st>2.5){a.gh=1.5;a.st=0;a.bd=d}   /* ANTI-STUCK: no progress for 2.5 s → slip through the crowd for 1.5 s */
-  const gh=a.gh>0;if(gh)a.gh-=dt;
-  for(const b of agents){if(b===a||gh)continue;const ex=a.x-b.x,ez=a.z-b.z,e=Math.hypot(ex,ez);if(e>=1||e<.001)continue;sx+=ex/e*(1-e);sz+=ez/e*(1-e);if(-(ux*ex+uz*ez)/e>.3)fac=Math.min(fac,clamp((e-.45)/.6,.3,1));   // separation + slowing down for people ahead
+  if(a.tx!==tx||a.tz!==tz){a.tx=tx;a.tz=tz;a.bd=1e9;a.st=0}if(d<a.bd-.05){a.bd=d;a.st=0}else a.st+=dt;if(a.st>2.5){a.gh=1.5;if(S.t-(a.lg??-99)<8)a.hg=1.5;a.lg=S.t;a.st=0;a.bd=d}   /* ANTI-STUCK: no progress for 2.5 s → slip through the crowd for 1.5 s */
+  const gh=a.gh>0;if(gh)a.gh-=dt;const hg=a.hg>0;if(hg)a.hg-=dt;
+  for(const b of agents){if(b===a||gh)continue;const ex=a.x-b.x,ez=a.z-b.z,e=Math.hypot(ex,ez);if(e>=((a.task==='pickup'&&b.task==='pickup')?.45:1)||e<.001)continue;sx+=ex/e*(1-e);sz+=ez/e*(1-e);if(-(ux*ex+uz*ez)/e>.3)fac=Math.min(fac,clamp((e-.45)/.6,.3,1));   // separation + slowing down for people ahead
     if(a.type===b.type&&e<(a.type==='staff'?.6:.7)&&(a.type==='staff'||a.task==='go')){const k=a.id<b.id?a.id*9999+b.id:b.id*9999+a.id;if(S.t-(S.pair[k]??-9)>4){S.pair[k]=S.t;if(a.type==='staff')S.sc++;else{S.ex++;a.say=b.say=1.6}}}}   // an "excuse me" / squeeze-past event
   if(d<.22&&Math.hypot(sx,sz)<.5){a.mv=false;return true}
   let vx=ux*sp*fac+sx*.8,vz=uz*sp*fac+sz*.8;
-  const SB=(!gh&&(a.type!=='staff'||a.role==='HELP'))?agentBoxes():null,tg=a.way&&a.way.length?a.way[a.way.length-1]:null,skip=b=>(tg&&tg[0]>b[0]-.1&&tg[0]<b[1]+.1&&tg[1]>b[2]-.1&&tg[1]<b[3]+.1)||(a.x>b[0]&&a.x<b[1]&&a.z>b[2]&&a.z<b[3]);   /* skip: the chair I'm walking to, or one I'm standing up out of */
+  const SB=(!hg&&(a.type!=='staff'||a.role==='HELP'))?agentBoxes():null,tg=a.way&&a.way.length?a.way[a.way.length-1]:null,skip=b=>(tg&&tg[0]>b[0]-.1&&tg[0]<b[1]+.1&&tg[1]>b[2]-.1&&tg[1]<b[3]+.1)||(a.x>b[0]&&a.x<b[1]&&a.z>b[2]&&a.z<b[3]&&Math.abs(b[1]-b[0]-.6)<.01&&Math.abs(b[3]-b[2]-.6)<.01);   /* skip: the chair I'm walking to, or a CHAIR I'm standing up out of (tables/counters always push you out) */
   if(SB){for(let bi=0;bi<SB.length;bi++){const b=SB[bi];if(skip(b))continue;const cx=clamp(a.x,b[0],b[1]),cz=clamp(a.z,b[2],b[3]),ex2=a.x-cx,ez2=a.z-cz,dd=Math.hypot(ex2,ez2);if(dd>=.55||dd<1e-4)continue;
       const nx=ex2/dd,nz=ez2/dd,w=1-dd/.55,hd=Math.max(0,-(ux*nx+uz*nz));if(a.avB!==bi){a.avB=bi;a.avS=(-nz*ux+nx*uz)>=0?1:-1}   /* steer: push off the obstacle + slide sideways (side chosen once, so no dithering) */
       vx+=nx*w*sp*.9-nz*a.avS*w*sp*1.6*hd;vz+=nz*w*sp*.9+nx*a.avS*w*sp*1.6*hd}}
@@ -542,7 +580,7 @@ function updCust(a,dt){a.pose='walk';switch(a.task){
   case'go':{const w=a.way[a.wi];if(!w){const f=a.then;a.then=null;if(f)f();break}if(moveAgent(a,w[0],w[1],dt,a.sp))a.wi++;break}
   case'inq':{const i=S.q.indexOf(a),q=QP(i);moveAgent(a,q[0],q[1],dt,a.sp);if(i===0&&!S.cash&&Math.hypot(a.x-q[0],a.z-q[1])<.7){S.cash=true;a.task='order';a.wait=rr(3.5,6);sayL(a,ordLine(a),.3);sayL(ST('CASH'),quoteLine(a),2.8)}break}
   case'order':a.yaw=PI/2;a.wait-=dt;if(a.wait<=0){S.cash=false;S.q.shift();const b=S.nf.indexOf(Math.min(...S.nf));a.tk=Math.max(S.t,S.nf[b])+rr(14,22);S.nf[b]=a.tk;a.tn=++S.tok;S.pw.push(a);a.task='pickup';sayL(a,pk(PAY),0);sayL(ST('CASH'),tokLine(a),2.2)}break;   // barista with the earliest free slot makes the drink
-  case'pickup':{const q=PS(S.pw.indexOf(a));moveAgent(a,q[0],q[1],dt,a.sp);if(S.t>=a.tk&&(headless||!S.hv)&&Math.hypot(a.x-q[0],a.z-q[1])<.9){S.pw.splice(S.pw.indexOf(a),1);S.last=a.tn;sayL(ST('SERVE'),callLine(a),0);sayL(a,pk(TH),2.4);S.wS+=S.t-a.qt;S.wN++;S.srv++;if(headless)afterCoffee(a);else{S.hv=a;a.task='recv';startHandover(a)}}break}
+  case'pickup':{const q=PS(S.pw.indexOf(a));if(Math.hypot(a.x-q[0],a.z-q[1])>.4)moveAgent(a,q[0],q[1],dt,a.sp);else{a.st=0;a.bd=0;a.mv=false}if(S.t>=a.tk&&(headless||!S.hv)&&Math.hypot(a.x-q[0],a.z-q[1])<.9){S.pw.splice(S.pw.indexOf(a),1);S.last=a.tn;sayL(ST('SERVE'),callLine(a),0);sayL(a,pk(TH),2.4);S.wS+=S.t-a.qt;S.wN++;S.srv++;if(headless)afterCoffee(a);else{S.hv=a;a.task='recv';startHandover(a)}}break}
   case'recv':a.pose='walk';a.mv=false;a.yaw=PI/2;if(a.rdy){a.rdy=0;S.hv=null;afterCoffee(a)}break;
   case'bret':a.pose='reach';a.mv=false;break;
   case'ggwait':a.wait-=dt;if(a.wait<=0){S.srv++;afterCoffee(a)}break;
@@ -573,8 +611,8 @@ function compare(){const A=runCfg({gg:false,sep:false,wide:false,staff:false},[1
   $('res').innerHTML=`<h5>BASELINE vs CURRENT SETUP · 2 × 5 SIMULATED MIN · RUSH ${rush.v}</h5><table><tr><th></th><th>BASE</th><th>NOW</th><th></th></tr>`+row('Squeeze-past events/min','ex',v=>v.toFixed(1),1)+row('Staff bumps/min','sc',v=>v.toFixed(1),1)+row('Avg order queue','q',v=>v.toFixed(1),1)+row('Pickup crowd','pk',v=>v.toFixed(1),1)+row('Avg wait (queue→cup)','w',v=>v.toFixed(0)+' s',1)+row('Drinks served/min','srv',v=>v.toFixed(1))+'</table><p class="sm">Simulated — replace with field counts &amp; timings before drawing conclusions.</p>'}
 
 /* ===== CAMERA MODES: ORBIT (default) · WALK AROUND with WASD · CUSTOMER VIEW (see through any customer's eyes, live) ===== */
-let walkSp=1.6,simSpeed=1,fxOn=true,mode='orbit',lookDrag=null;const W={x:-9,z:0,yaw:-PI/2,pitch:0},CV={a:null,cy:0,oy:0,po:0},keys={};
-const BOXES=()=>{const b=[[5.5,7,-4,-1.4],[5.5,7,-1.4,.8],[5.5,7,.8,3.6],[9.3,10,-3.8,3.8],[7,9.3,-4,-3.6],[5.2,5.5,-1.3,.7],[-4.9,-1.5,-1.75,-.85],[-5.9,-4.7,1.05,1.95],[-3.7,-2.7,.6,1.6]];if(!cfg.wide)b.push([-1.8,-.6,1.05,1.95]);if(cfg.gg)b.push([-9.1,-7.3,-4.1,-3.3]);seats.forEach(s=>{if(!(s.rem&&cfg.wide))b.push([s.x-.3,s.x+.3,s.z-.3,s.z+.3])});LADDER_BOX.forEach(l=>b.push(l));return b};   // collision footprints of counters, tables, chairs
+let walkSp=1.6,simSpeed=1,fxOn=false,mode='orbit',lookDrag=null;const W={x:-9,z:0,yaw:-PI/2,pitch:0},CV={a:null,cy:0,oy:0,po:0},keys={};
+const BOXES=()=>{const b=[[5.5,7,-4,-1.4],[5.5,7,-1.4,.8],[5.5,7,.8,3.6],[9.3,10,-3.8,3.8],[7,9.3,-4,-3.6],[5.2,5.5,-1.3,.7],[-4.9,-1.5,-1.75,-.85],[-5.9,-4.7,1.05,1.95],[-3.65,-2.75,1.15,1.85]];if(!cfg.wide)b.push([-1.8,-.6,1.05,1.95]);if(cfg.gg)b.push([-9.1,-7.3,-4.1,-3.3]);seats.forEach(s=>{if(!(s.rem&&cfg.wide))b.push([s.x-.3,s.x+.3,s.z-.3,s.z+.3])});LADDER_BOX.forEach(l=>b.push(l));return b};   // collision footprints of counters, tables, chairs
 function blockedW(x,z){const r=.25;if(x<-10.3)return x<-18||Math.abs(z)>8;if(x<-9.7&&Math.abs(z)>1.25)return true;if(Math.abs(z)>5.2-r||x>9.2)return true;for(const b of BOXES())if(x>b[0]-r&&x<b[1]+r&&z>b[2]-r&&z<b[3]+r)return true;return false}
 /* HUMAN COLLISION: every active person is a solid circle (HUM_R = player .25 + person .25). Ghosted agents (gh>0, un-sticking themselves) are ignored. */
 const HUM_R=.5,humanBlocked=(x,z)=>agents.some(o=>o.p&&o.p.use&&!(o.gh>0)&&Math.hypot(o.x-x,o.z-z)<HUM_R);
@@ -682,6 +720,7 @@ const steam=particles(90,new THREE.PointsMaterial({map:steamTex,size:.22,transpa
 const dust=particles(160,new THREE.PointsMaterial({map:steamTex,size:.05,transparent:true,opacity:.5,depthWrite:false,color:0xffe9c0}),(p,i)=>{p[i*3]=-9+Math.random()*18;p[i*3+1]=.5+Math.random()*3;p[i*3+2]=-5+Math.random()*10});
 const fxG=new THREE.Group();scene.add(fxG);fxG.add(dust);   /* cinematic-only group: dust motes + light shafts */
 function setFX(on){fxOn=on;fxG.visible=on;CSH.forEach(b=>b.visible=on);renderer.toneMappingExposure=on?1.05:1.12}
+setFX(false);   /* starts with cinematic mode OFF; toggle it from the button */
 /* ===== PRODUCT FINISHING: steam on hot cups, properly faced + labelled coffee bags, filled jars, capped syrup bottles, and a small pastry display ===== */
 /* (1) steam wisps above every hot cup (on the pickup ledge, in hands, on tables); cups cool down 90 sim-seconds after being made, so the steam fades while people drink */
 const CS_N=40,CS_P=4,csG=new THREE.BufferGeometry(),csPos=new Float32Array(CS_N*CS_P*3),csCol=new Float32Array(CS_N*CS_P*4);
