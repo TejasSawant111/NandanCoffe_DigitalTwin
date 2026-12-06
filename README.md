@@ -71,5 +71,5 @@ The prototype is built to run in a web browser so team members and stakeholders 
 ## Status & Contributors
 
 - **Version:** `v1.0` · Draft for review (December 2026)[cite: 1]
-- **Prepared by:** `[Add name / team]`[cite: 1]
-- **Prepared for:** `[Add client / reviewer]`[cite: 1]
+- **Prepared by:** `[Tejas Sawant]`[cite: 1]
+- **Prepared for:** `[University Project]`[cite: 1]
